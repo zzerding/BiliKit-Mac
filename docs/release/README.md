@@ -7,7 +7,7 @@ Developer ID、`BiliKit-Notary` 与 Sparkle EdDSA key。GitHub Actions 只跑 ma
 
 ## 冻结与前提
 
-- App `BiliKit`，Bundle ID `com.shiinayane.BiliKit`，Team `2B3LZ256AG`，macOS 15+，App 主程序仅 `arm64`；
+- App `BiliKit`，Bundle ID `com.shiinayane.BiliKit`，Team `2B3LZ256AG`，macOS 15+，App 主程序为 Universal（`arm64` + `x86_64`）；
   build 号全局递增，候选必须高于线上 feed 的最大 build（`preflight` 检查）。
 - 每个版本只写一份更新日志 `docs/release/<版本>-notes.md`：每行一条面向用户的 `- ` 条目，不写标题或
   过程说明，冻结前随源码合并到 main。`prepare` 把它放在 DMG 旁由 Sparkle 以 Markdown 内嵌进 appcast
@@ -42,8 +42,8 @@ python3 Scripts/release/release.py prepare --output /private/tmp/bilikit-release
   旧同名草稿先人工核对；脚本不删草稿、不移动 tag。
 - `prepare` 依次执行 App Gate、Release archive、Developer ID export、App 公证／staple、DMG 制作／签名／
   公证／staple、架构／entitlement／包内文件核对、Sparkle 官方工具签名 appcast 与校验和。仅完整安装包，
-  无 delta；新 feed 只列当前候选。候选 feed 必须内嵌本版本更新日志，并带 Sparkle 按仅 arm64 主程序自动
-  生成的 `hardwareRequirements arm64`，Intel 客户端因此不会收到更新；不为 Intel 另建 feed。
+  无 delta；新 feed 只列当前候选。候选 feed 必须内嵌本版本更新日志；feed 仍标注 `arm64` 硬件要求，
+  Intel 客户端因此不会自动更新、需手动下载；不为 Intel 另建 feed。
 - 候选目录保存 `release.json`、阶段日志、Archive、export、逐文件哈希、完整公证日志与
   `assets/{DMG,appcast.xml,SHA256SUMS}`。脚本不启动 App、不读 B 站凭据、不发 B 站请求。
 - Developer ID export 允许 Xcode 用已登录的开发者账号联网下载或补建自动管理的 Developer ID profile

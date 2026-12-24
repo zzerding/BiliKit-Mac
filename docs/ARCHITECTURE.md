@@ -720,8 +720,8 @@ DASH 只在 `RepresentationIndexLoader` 做一次，progressive 在 bridge 构�
   GitHub Latest 和 Homebrew 只跟随通用版本，见 [发布流程](release/README.md)。
 - Homebrew 只走自有 tap `shiinayane/homebrew-tap`，cask 指向同一个 GitHub Release DMG，由 `release.py publish`
   在 feed 上线后更新；cask 声明 `auto_updates`，升级仍交给 Sparkle。官方 cask 有知名度门槛，不自行提交。
-- 1.0.0 是最后一个 Universal 版本；此后 Release 主程序只含 `arm64`，Sparkle 官方嵌套组件保留其自带
-  架构。不为旧 Intel 用户建立专用 feed。
+- Release 主程序为 Universal（`arm64` + `x86_64`），Sparkle 官方嵌套组件保留其自带架构。1.0.1–1.10.x 仅发布
+  `arm64`；本分支恢复 Intel 支持，但官方 feed 仍只标注 `arm64` 硬件要求，不为 Intel 建专用 feed。
 - 只维护发布工具链 Xcode 27 一个版本，不保留按编译器版本分叉的代码。CI 在 macOS 27 上跑完整
   Gate；macOS 26／15 只启动同一 App 做冒烟：旧 runner 上的 Xcode 加载不了 27 构建的测试 bundle，而 Xcode 27
   不支持 macOS 15。因此 AVFoundation、loopback 与窗口行为在最低系统上没有自动验证。

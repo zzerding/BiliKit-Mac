@@ -22,7 +22,7 @@
 
 <p align="center">
   <img alt="平台 macOS 15+" src="https://img.shields.io/badge/macOS-15%2B-195CFF?style=flat">
-  <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-195CFF?style=flat">
+  <img alt="Universal" src="https://img.shields.io/badge/Universal-arm64%20%7C%20x86__64-195CFF?style=flat">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-FF607A?style=flat">
   <a href="https://github.com/shiinayane/BiliKit-Mac/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/shiinayane/BiliKit-Mac?label=%E7%89%88%E6%9C%AC&color=FF607A&style=flat"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/许可证-MIT-4A5568?style=flat"></a>
@@ -115,8 +115,8 @@ brew trust --cask shiinayane/tap/bilikit
 brew install --cask shiinayane/tap/bilikit
 ```
 
-需要 Apple Silicon Mac（M 系列芯片）和 macOS 15 或更高版本。Intel Mac 请使用
-[1.0.0](https://github.com/shiinayane/BiliKit-Mac/releases/tag/v1.0.0)，这是最后一个支持 Intel 的版本。
+需要 macOS 15 或更高版本，Apple Silicon（arm64）与 Intel（x86_64）Mac 均可运行。安装包为 Universal，
+Intel Mac 使用同一安装包；官方更新源仍只标注 arm64 硬件要求，Intel 客户端不会自动更新，需手动下载新版本。
 安装、卸载和更新的细节见[分发说明](DISTRIBUTION.md)。
 
 ## 常见问题

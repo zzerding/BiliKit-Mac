@@ -213,9 +213,9 @@ def files(app):
 
 def verify_architectures(architectures, *, is_app):
     actual = set(architectures)
-    # Keep official Sparkle binaries intact; the App executable defines hardware support.
-    require(actual == {'arm64'} if is_app else actual in ({'arm64'}, {'arm64', 'x86_64'}),
-            'App 必须仅含 arm64；嵌套组件必须支持 arm64 且不得包含未知架构')
+    # App 主程序为 Universal（arm64 + x86_64）；Sparkle 官方嵌套组件保留其自带架构。
+    require(actual in ({'arm64'}, {'arm64', 'x86_64'}),
+            'App 与嵌套组件必须包含 arm64，且只允许 arm64 或 arm64+x86_64')
 
 
 def weak_imports(nm_output):

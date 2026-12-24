@@ -14,12 +14,14 @@ spec.loader.exec_module(release)
 
 
 class ReleaseSafetyTests(unittest.TestCase):
-    def test_arm_only_app_and_official_nested_architectures(self):
+    def test_universal_app_and_official_nested_architectures(self):
         release.verify_architectures(['arm64'], is_app=True)
-        release.verify_architectures(['arm64', 'x86_64'], is_app=False)
+        release.verify_architectures(['arm64', 'x86_64'], is_app=True)
         release.verify_architectures(['arm64'], is_app=False)
-        for architectures, is_app in [(['arm64', 'x86_64'], True), (['x86_64'], True),
-                                      (['x86_64'], False), ([], False), (['arm64', 'i386'], False)]:
+        release.verify_architectures(['arm64', 'x86_64'], is_app=False)
+        for architectures, is_app in [(['x86_64'], True), (['x86_64'], False),
+                                      ([], True), ([], False), (['arm64', 'i386'], True),
+                                      (['arm64', 'i386'], False)]:
             with self.subTest(architectures=architectures, is_app=is_app), self.assertRaises(ValueError):
                 release.verify_architectures(architectures, is_app=is_app)
 

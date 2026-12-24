@@ -22,7 +22,7 @@
 
 <p align="center">
   <img alt="macOS 15 以降" src="https://img.shields.io/badge/macOS-15%2B-195CFF?style=flat">
-  <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-195CFF?style=flat">
+  <img alt="Universal" src="https://img.shields.io/badge/Universal-arm64%20%7C%20x86__64-195CFF?style=flat">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-FF607A?style=flat">
   <a href="https://github.com/shiinayane/BiliKit-Mac/releases/latest"><img alt="最新バージョン" src="https://img.shields.io/github/v/release/shiinayane/BiliKit-Mac?label=%E3%83%90%E3%83%BC%E3%82%B8%E3%83%A7%E3%83%B3&color=FF607A&style=flat"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/ライセンス-MIT-4A5568?style=flat"></a>
@@ -115,8 +115,9 @@ brew trust --cask shiinayane/tap/bilikit
 brew install --cask shiinayane/tap/bilikit
 ```
 
-Apple シリコン搭載の Mac（M シリーズチップ）と macOS 15 以降が必要です。Intel Mac では、Intel に対応した最後のバージョンである
-[1.0.0](https://github.com/shiinayane/BiliKit-Mac/releases/tag/v1.0.0) をお使いください。
+macOS 15 以降が必要で、Apple シリコン（arm64）と Intel（x86_64）の Mac で動作します。パッケージは
+Universal で、Intel Mac も同じビルドを使用します。公式アップデートフィードは arm64 のハードウェア要件を
+示すため、Intel クライアントは自動更新されず、新しいバージョンを手動でダウンロードする必要があります。
 インストール、アンインストール、アップデートの詳細は[配布に関する説明](DISTRIBUTION.md)（中国語）をご覧ください。
 
 ## よくある質問
