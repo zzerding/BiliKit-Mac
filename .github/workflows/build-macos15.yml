@@ -7,23 +7,25 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-26
     timeout-minutes: 60
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.0.app/Contents/Developer
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          NEW=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
+          echo "selected: $NEW"
+          echo "DEVELOPER_DIR=$NEW/Contents/Developer" >> "$GITHUB_ENV"
+          "$NEW/Contents/Developer/usr/bin/xcodebuild" -version
       - name: Show toolchain
         run: |
-          sw_vers; uname -m
-          xcodebuild -version; xcrun swift --version
+          sw_vers; uname -m; xcodebuild -version; xcrun swift --version
       - name: Build x86_64 (deployment 15, Debug)
         run: |
           date
           set +e
-          xcodebuild -quiet \
-            -project BiliKitMac.xcodeproj -scheme BiliKitMac -configuration Debug \
+          xcodebuild -quiet -project BiliKitMac.xcodeproj -scheme BiliKitMac -configuration Debug \
             -destination 'platform=macOS,arch=x86_64' \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
