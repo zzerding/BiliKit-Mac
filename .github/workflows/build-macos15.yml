@@ -1,36 +1,20 @@
-name: Build macOS 15 x86_64
+name: build-macos15
 on:
   workflow_dispatch:
   push:
-    branches:
-      - 'zzerd/macos-15-intel-support'
+    branches: [ 'zzerd/macos-15-intel-support' ]
 permissions:
   contents: read
 jobs:
-  build-x86_64:
-    name: Cross-compile x86_64 macos26
+  build:
     runs-on: macos-26
-    timeout-minutes: 90
     steps:
-      - name: Checkout manual
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
+      - run: |
           set -e
-          git clone --depth 1 --branch "${GITHUB_REF_NAME}" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" src
-          cd src && echo "commit: $(git rev-parse HEAD)"
-      - name: Show toolchain
-        working-directory: src
-        run: |
-          sw_vers; uname -m; xcodebuild -version || true; xcrun swift --version || true
-      - name: Build app x86_64 deployment 15
-        working-directory: src
-        run: |
-          set -o pipefail
+          git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" src
+          cd src
+          sw_vers; uname -m; xcodebuild -version; xcrun swift --version
           xcodebuild -project BiliKitMac.xcodeproj -scheme BiliKitMac -configuration Release -destination 'platform=macOS,arch=x86_64' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build
-      - name: Verify
-        working-directory: src
-        run: |
           APP="$RUNNER_TEMP/dd/Build/Products/Release/BiliKit.app"
           echo "--- lipo ---"; lipo -archs "$APP/Contents/MacOS/BiliKit"
-          echo "--- min system ---"; /usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist" || true
+          echo "--- min ---"; /usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist" || true
