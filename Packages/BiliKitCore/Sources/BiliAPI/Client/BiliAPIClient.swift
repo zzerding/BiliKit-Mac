@@ -486,8 +486,8 @@ public actor BiliAPIClient: AuthenticatedSessionInvalidating {
     func signedRequest<Value>(
         path: String,
         intermittentRestrictionRetryDelay: Duration? = nil,
-        parameters: () -> [String: String],
-        send: (_ url: URL) async throws -> Value
+        parameters: sending () -> [String: String],
+        send: sending (_ url: URL) async throws -> Value
     ) async throws -> Value {
         let sessionEpoch = authenticatedSessionEpoch
         return try await withWBIKeyRefresh(
