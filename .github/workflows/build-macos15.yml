@@ -1,46 +1,67 @@
-name: build-macos15
-# 真能编译本仓库的工具链是 Xcode 27（macOS 27 SDK + Swift 6.3+）。
-# 用法：在可用的 xcode-27 runner 上手动运行，交叉编译 ARCHS=arm64 x86_64、部署目标 15。
+name: Build macOS 15 (Intel x86_64)
+
 on:
   workflow_dispatch:
+  push:
+    branches: [zzerd/macos-15-intel-support]
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Show toolchain
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run static checks
+        run: sh Scripts/run-quality-gates.sh static
+
+      - name: Cross-compile Intel Release
         run: |
-          sw_vers; uname -m; xcodebuild -version; xcrun swift --version
-      - name: Build universal arm64+x86_64 (deployment 15, Release)
-        run: |
-          set +e
-          xcodebuild -quiet -project BiliKitMac.xcodeproj -scheme BiliKitMac -configuration Release \
-            -destination 'generic/platform=macOS' \
+          xcodebuild -version
+          xcodebuild -quiet -project BiliKitMac.xcodeproj -scheme BiliKitMac \
+            -configuration Release -destination 'generic/platform=macOS' \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
-            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
-            build > "$RUNNER_TEMP/build.log" 2>&1
-          RC=$?
-          echo "BUILD_RC=$RC"; tail -120 "$RUNNER_TEMP/build.log"
-          APP=$(/usr/bin/find "$RUNNER_TEMP/dd/Build/Products/Release" -maxdepth 1 -name '*.app' 2>/dev/null | head -1)
-          if [ -n "$APP" ] && [ -f "$APP/Contents/Info.plist" ]; then
-            EXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")
-            echo "LIPO_ARCHS=$(lipo -archs "$APP/Contents/MacOS/$EXE")"
-            echo "LS_MIN=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")"
-            /usr/bin/ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/BiliKit-universal.zip"
-          fi
-          exit $RC
-      - name: Upload built app
-        if: always()
-        uses: actions/upload-artifact@v4
+            ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build
+
+      - name: Verify Intel binaries and package app
+        run: |
+          cd "$RUNNER_TEMP/dd/Build/Products/Release"
+          app=BiliKit.app/Contents
+          plutil -extract LSMinimumSystemVersion raw -expect string "$app/Info.plist" | grep -Fx '15.0'
+          lipo -archs "$app/MacOS/BiliKit" | grep -Fx x86_64
+          while IFS= read -r -d '' binary; do
+            if [[ $(file -b "$binary") == *Mach-O* ]]; then
+              echo "Checking $binary"
+              lipo "$binary" -verify_arch x86_64
+            fi
+          done < <(find "$app/Frameworks" -type f -print0)
+          tar -cf "$RUNNER_TEMP/BiliKit.app.tar" BiliKit.app
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: BiliKit-universal-macos15
-          path: ${{ runner.temp }}/BiliKit-universal.zip
+          name: BiliKit-Intel-macOS15
+          path: ${{ runner.temp }}/BiliKit.app.tar
+          if-no-files-found: error
           retention-days: 7
-          if-no-files-found: warn
+
+  launch-smoke:
+    needs: build
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: BiliKit-Intel-macOS15
+          path: ${{ runner.temp }}/app
+      - name: Launch on Intel macOS 15
+        run: |
+          sw_vers
+          uname -m
+          sh Scripts/smoke-launch-app.sh "$RUNNER_TEMP/app/BiliKit.app.tar"

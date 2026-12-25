@@ -22,7 +22,7 @@
 
 <p align="center">
   <img alt="macOS 15+" src="https://img.shields.io/badge/macOS-15%2B-195CFF?style=flat">
-  <img alt="Universal" src="https://img.shields.io/badge/Universal-arm64%20%7C%20x86__64-195CFF?style=flat">
+  <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-195CFF?style=flat">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-FF607A?style=flat">
   <a href="https://github.com/shiinayane/BiliKit-Mac/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/shiinayane/BiliKit-Mac?label=release&color=FF607A&style=flat"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-4A5568?style=flat"></a>
@@ -115,9 +115,8 @@ brew trust --cask shiinayane/tap/bilikit
 brew install --cask shiinayane/tap/bilikit
 ```
 
-Requires macOS 15 or later and runs on both Apple Silicon (arm64) and Intel (x86_64) Macs. The package is
-Universal; Intel Macs use the same build. The official update feed still declares an arm64 hardware requirement,
-so Intel clients won't auto-update and must download new versions manually.
+Requires an Apple Silicon Mac (M-series chip) and macOS 15 or later. On an Intel Mac, use
+[1.0.0](https://github.com/shiinayane/BiliKit-Mac/releases/tag/v1.0.0), the last version that supports Intel.
 For details on installing, uninstalling and updating, see the [distribution notes](DISTRIBUTION.md) (in Chinese).
 
 ## FAQ

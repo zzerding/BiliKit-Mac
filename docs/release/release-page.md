@@ -1,4 +1,4 @@
-BiliKit {version}（{build}），原生 macOS Bilibili 浏览与播放客户端。需要 macOS 15 或更高版本，支持 Apple Silicon（M 系列芯片）与 Intel（x86_64）Mac。
+BiliKit {version}（{build}），原生 macOS Bilibili 浏览与播放客户端。需要 macOS 15 或更高版本，仅支持 Apple Silicon（M 系列芯片）Mac。
 
 ## 更新内容
 

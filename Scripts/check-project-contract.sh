@@ -80,9 +80,9 @@ import json, sys
 objects = json.load(sys.stdin)["objects"].values()
 configs = [obj for obj in objects if "ARCHS" in obj.get("buildSettings", {})]
 valid = (len(configs) == 1 and configs[0].get("name") == "Release"
-         and configs[0]["buildSettings"]["ARCHS"] in ("arm64 x86_64", ["arm64", "x86_64"]))
+         and configs[0]["buildSettings"]["ARCHS"] in ("arm64", ["arm64"]))
 sys.exit(0 if valid else 1)
-' || fail "Release 必须显式指定 Universal（arm64 + x86_64）架构"
+' || fail "Release 必须显式且仅指定 arm64 架构"
 expect_count 1 'ONLY_ACTIVE_ARCH = NO;' "$project" "Release 不得只构建当前机器架构"
 expect_count 0 '.typesettingLanguage(' "$app" "App 根不得强制内容排版语言"
 expect_count 0 '.environment(\.locale' "$app" "App 根不得强制界面 locale"
