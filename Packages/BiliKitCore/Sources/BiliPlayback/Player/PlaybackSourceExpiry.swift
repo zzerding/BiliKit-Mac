@@ -76,7 +76,6 @@ struct NativeMediaSelectionGroups {
     }
 
     /// 记下 `item` 上的音轨与字幕选择；`subtitlePreference` 是关闭字幕前最后选中的一项。
-    @MainActor
     func snapshot(
         of item: AVPlayerItem,
         subtitlePreference: NativeSubtitleSelectionPreference?
@@ -96,7 +95,6 @@ struct NativeMediaSelectionGroups {
     /// 在新 item 上选回同一音轨与字幕。
     ///
     /// 找不到对应选项（例如新清单没有那条 AI 配音）时保持默认：原声、字幕关闭。
-    @MainActor
     func restore(_ snapshot: NativeMediaSelectionSnapshot, on item: AVPlayerItem) {
         if let audible, let option = snapshot.audio?.option(in: audible) {
             item.select(option, in: audible)

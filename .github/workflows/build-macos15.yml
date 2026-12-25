@@ -1,56 +1,46 @@
 name: build-macos15
+# 真能编译本仓库的工具链是 Xcode 27（macOS 27 SDK + Swift 6.3+）。
+# 用法：在可用的 xcode-27 runner 上手动运行，交叉编译 ARCHS=arm64 x86_64、部署目标 15。
 on:
   workflow_dispatch:
-  push:
-    branches: [ 'zzerd/macos-15-intel-support' ]
 permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: xcode-27
     timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Select newest Xcode
-        run: |
-          NEW=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1)
-          echo "selected: $NEW"
-          echo "DEVELOPER_DIR=$NEW/Contents/Developer" >> "$GITHUB_ENV"
-          "$NEW/Contents/Developer/usr/bin/xcodebuild" -version
       - name: Show toolchain
         run: |
           sw_vers; uname -m; xcodebuild -version; xcrun swift --version
-      - name: Build x86_64 (deployment 15, Debug)
+      - name: Build universal arm64+x86_64 (deployment 15, Release)
         run: |
-          date
           set +e
-          xcodebuild -quiet -project BiliKitMac.xcodeproj -scheme BiliKitMac -configuration Debug \
-            -destination 'platform=macOS,arch=x86_64' \
+          xcodebuild -quiet -project BiliKitMac.xcodeproj -scheme BiliKitMac -configuration Release \
+            -destination 'generic/platform=macOS' \
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
-            ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
-            SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=NO \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
             build > "$RUNNER_TEMP/build.log" 2>&1
           RC=$?
-          date
-          echo "BUILD_RC=$RC"
-          echo "=== tail 120 ==="; tail -120 "$RUNNER_TEMP/build.log"
-          APP=$(/usr/bin/find "$RUNNER_TEMP/dd/Build/Products/Debug" -maxdepth 1 -name '*.app' 2>/dev/null | head -1)
+          echo "BUILD_RC=$RC"; tail -120 "$RUNNER_TEMP/build.log"
+          APP=$(/usr/bin/find "$RUNNER_TEMP/dd/Build/Products/Release" -maxdepth 1 -name '*.app' 2>/dev/null | head -1)
           if [ -n "$APP" ] && [ -f "$APP/Contents/Info.plist" ]; then
             EXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")
-            echo "LIPO_ARCHS=$(lipo -archs "$APP/Contents/MacOS/$EXE" 2>/dev/null)"
+            echo "LIPO_ARCHS=$(lipo -archs "$APP/Contents/MacOS/$EXE")"
             echo "LS_MIN=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")"
-            /usr/bin/ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/BiliKit-debug.zip"
-          else
-            echo "NO_APP_PRODUCED"
+            /usr/bin/ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/BiliKit-universal.zip"
           fi
           exit $RC
       - name: Upload built app
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: BiliKit-x86_64-macos15-debug
-          path: ${{ runner.temp }}/BiliKit-debug.zip
+          name: BiliKit-universal-macos15
+          path: ${{ runner.temp }}/BiliKit-universal.zip
           retention-days: 7
           if-no-files-found: warn
