@@ -8,35 +8,40 @@ permissions:
 jobs:
   build:
     runs-on: macos-15-intel
-    timeout-minutes: 120
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.0.app/Contents/Developer
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Select Xcode 26.3
+      - name: Show toolchain
         run: |
-          NEW=$(ls -d /Applications/Xcode*26*.app 2>/dev/null | sort -V | tail -1)
-          echo "selected: $NEW"
-          echo "DEVELOPER_DIR=$NEW/Contents/Developer" >> "$GITHUB_ENV"
+          sw_vers; uname -m
           xcodebuild -version; xcrun swift --version
       - name: Build x86_64 (deployment 15, Debug)
         run: |
           date
           set +e
-          xcodebuild -project BiliKitMac.xcodeproj -scheme BiliKitMac -configuration Debug \
-            -destination 'platform=macOS,arch=x86_64' -derivedDataPath "$RUNNER_TEMP/dd" \
-            ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
-            build -quiet > "$RUNNER_TEMP/build.log" 2>&1
+          xcodebuild -quiet \
+            -project BiliKitMac.xcodeproj -scheme BiliKitMac -configuration Debug \
+            -destination 'platform=macOS,arch=x86_64' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/SourcePackages" \
+            ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
+            SWIFT_SUPPRESS_WARNINGS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=NO \
+            build > "$RUNNER_TEMP/build.log" 2>&1
           RC=$?
           date
           echo "BUILD_RC=$RC"
-          echo "=== last 100 log lines ==="; tail -100 "$RUNNER_TEMP/build.log"
-          APP=$(/usr/bin/find "$RUNNER_TEMP/dd/Build/Products/Debug" -maxdepth 1 -name '*.app' | head -1)
-          echo "APP=$APP"
-          if [ -n "$APP" ]; then
+          echo "=== tail 120 ==="; tail -120 "$RUNNER_TEMP/build.log"
+          APP=$(/usr/bin/find "$RUNNER_TEMP/dd/Build/Products/Debug" -maxdepth 1 -name '*.app' 2>/dev/null | head -1)
+          if [ -n "$APP" ] && [ -f "$APP/Contents/Info.plist" ]; then
             EXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")
-            echo "LIPO_ARCHS=$(lipo -archs "$APP/Contents/MacOS/$EXE")"
+            echo "LIPO_ARCHS=$(lipo -archs "$APP/Contents/MacOS/$EXE" 2>/dev/null)"
             echo "LS_MIN=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")"
-            /usr/bin/ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/BiliKit-x86_64-debug.zip"
+            /usr/bin/ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/BiliKit-debug.zip"
+          else
+            echo "NO_APP_PRODUCED"
           fi
           exit $RC
       - name: Upload built app
@@ -44,6 +49,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: BiliKit-x86_64-macos15-debug
-          path: ${{ runner.temp }}/BiliKit-x86_64-debug.zip
+          path: ${{ runner.temp }}/BiliKit-debug.zip
           retention-days: 7
           if-no-files-found: warn
