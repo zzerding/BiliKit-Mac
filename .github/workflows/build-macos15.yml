@@ -8,32 +8,42 @@ permissions:
 jobs:
   build:
     runs-on: macos-15-intel
+    timeout-minutes: 120
     steps:
-      - name: Inventory Xcode
-        run: |
-          echo "=== /Applications Xcode* ==="
-          for a in /Applications/Xcode*.app; do
-            [ -d "$a" ] || continue
-            v=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$a/Contents/version.plist" 2>/dev/null || echo '?')
-            echo "APP $a -> $v"
-          done
-      - name: Build x86_64 (deployment 15) with Xcode 26
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Select Xcode 26.3
         run: |
           NEW=$(ls -d /Applications/Xcode*26*.app 2>/dev/null | sort -V | tail -1)
-          echo "selected Xcode: $NEW"
-          export DEVELOPER_DIR="$NEW/Contents/Developer"
+          echo "selected: $NEW"
+          echo "DEVELOPER_DIR=$NEW/Contents/Developer" >> "$GITHUB_ENV"
           xcodebuild -version; xcrun swift --version
-          git clone --depth 1 --branch "$GITHUB_REF_NAME" "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" src
-          cd src
+      - name: Build x86_64 (deployment 15, Debug)
+        run: |
+          date
           set +e
-          xcodebuild -project BiliKitMac.xcodeproj -scheme BiliKitMac -configuration Release -destination 'platform=macOS,arch=x86_64' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -80
-          RC=${PIPESTATUS[0]}
+          xcodebuild -project BiliKitMac.xcodeproj -scheme BiliKitMac -configuration Debug \
+            -destination 'platform=macOS,arch=x86_64' -derivedDataPath "$RUNNER_TEMP/dd" \
+            ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            build -quiet > "$RUNNER_TEMP/build.log" 2>&1
+          RC=$?
+          date
           echo "BUILD_RC=$RC"
-          APP=$(/usr/bin/find "$RUNNER_TEMP/dd/Build/Products/Release" -maxdepth 1 -name '*.app' | head -1)
+          echo "=== last 100 log lines ==="; tail -100 "$RUNNER_TEMP/build.log"
+          APP=$(/usr/bin/find "$RUNNER_TEMP/dd/Build/Products/Debug" -maxdepth 1 -name '*.app' | head -1)
           echo "APP=$APP"
           if [ -n "$APP" ]; then
-            EXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist" 2>/dev/null || echo BiliKit)
-            echo "--- lipo ---"; lipo -archs "$APP/Contents/MacOS/$EXE" || true
-            echo "--- min ---"; /usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist" || true
+            EXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Contents/Info.plist")
+            echo "LIPO_ARCHS=$(lipo -archs "$APP/Contents/MacOS/$EXE")"
+            echo "LS_MIN=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist")"
+            /usr/bin/ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/BiliKit-x86_64-debug.zip"
           fi
           exit $RC
+      - name: Upload built app
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BiliKit-x86_64-macos15-debug
+          path: ${{ runner.temp }}/BiliKit-x86_64-debug.zip
+          retention-days: 7
+          if-no-files-found: warn
