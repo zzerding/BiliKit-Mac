@@ -118,7 +118,8 @@ struct BiliDeviceIdentityTests {
         let local = DeviceIdentity.localFallback(issuedAt: timestamp)
 
         #expect(local.issuedAt > 0)
-        #expect(DeviceIdentity(buvid3: local.buvid3, buvid4: nil, issuedAt: local.issuedAt) == local)
+        let checked = DeviceIdentity(buvid3: local.buvid3, buvid4: nil, issuedAt: local.issuedAt)
+        #expect(checked == local)
         #expect(DeviceIdentity(buvid3: local.buvid3, buvid4: nil, issuedAt: timestamp) == nil)
     }
 
